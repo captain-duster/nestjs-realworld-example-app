@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, getRepository, DeleteResult } from 'typeorm';
 import { ArticleEntity } from './article.entity';
@@ -169,6 +169,10 @@ export class ArticleService {
 
   async create(userId: number, articleData: CreateArticleDto): Promise<ArticleEntity> {
 
+    if (!articleData || typeof articleData.title !== 'string' || articleData.title.trim().length === 0) {
+      throw new HttpException({ message: 'Input data validation failed', errors: { title: 'Title must not be empty.' } }, HttpStatus.BAD_REQUEST);
+    }
+
     let article = new ArticleEntity();
     article.title = articleData.title;
     article.description = articleData.description;
@@ -188,6 +192,10 @@ export class ArticleService {
   }
 
   async update(slug: string, articleData: any): Promise<ArticleRO> {
+    if (articleData && articleData.title !== undefined && (typeof articleData.title !== 'string' || articleData.title.trim().length === 0)) {
+      throw new HttpException({ message: 'Input data validation failed', errors: { title: 'Title must not be empty.' } }, HttpStatus.BAD_REQUEST);
+    }
+
     let toUpdate = await this.articleRepository.findOne({ slug: slug});
     let updated = Object.assign(toUpdate, articleData);
     const article = await this.articleRepository.save(updated);
